@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>One Shot</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="A small basketball game. It opens with a passcode."><meta name="robots" content="noindex"><meta property="og:type" content="website"><meta property="og:title" content="One Shot"><meta property="og:description" content="A small basketball game. It opens with a passcode."><meta property="og:url" content="https://fxalsuwaidi.github.io/atm-kiosk/oneshot/"><meta property="og:image" content="https://fxalsuwaidi.github.io/atm-kiosk/oneshot/preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700&family=Figtree:wght@600&display=swap">
+<style>
+:root{--navy:#1b124b;--blue:#2f62bd;--orange:#f3803a}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{display:grid;place-content:center;justify-items:center;gap:clamp(14px,3.4vh,30px);padding:16px;overflow:hidden;color:#fff;font:600 16px/1.35 Figtree,Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+  /* a court from above: the paint and the free throw circle */
+  background:radial-gradient(circle at 50% 0,#0000 0 calc(38vh - 3px),#ffffff2e calc(38vh - 2px) 38vh,#0000 calc(38vh + 1px)),radial-gradient(circle at 50% 0,#3a70d0 0 38vh,var(--blue) calc(38vh + 1px))}
+#words{display:grid;justify-items:center;gap:clamp(8px,1.8vh,16px);text-align:center}
+h1{margin:0;font:700 clamp(28px,9vw,40px)/1 Unbounded,Verdana,sans-serif;letter-spacing:-.045em}p{margin:0}
+/* four hoops: every number drops a ball in */
+#slots{display:flex;gap:14px;margin-top:6px}#slots span{width:30px;height:30px;border-radius:50%;border:3px solid #fff;position:relative}
+#slots span::after{content:"";position:absolute;inset:1px;border-radius:50%;background:linear-gradient(#0000 46%,var(--navy) 46% 54%,#0000 54%),linear-gradient(90deg,#0000 46%,var(--navy) 46% 54%,#0000 54%),var(--orange);transform:translateY(-26px) scale(1.25);opacity:0}
+#slots .on::after{transform:none;opacity:1;transition:transform .22s cubic-bezier(.3,1.5,.5,1),opacity .08s}
+#slots.no{animation:no .36s}@keyframes no{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+#said{min-height:1.35em}
+#pad{display:grid;grid-template-columns:repeat(3,76px);gap:12px 18px}
+#pad button{height:76px;border:0;border-radius:50%;background:#fff;color:var(--navy);font:700 25px/1 Unbounded,Verdana,sans-serif;cursor:pointer;touch-action:manipulation;transition:transform .12s}
+#pad button:active{transform:scale(.92);background:var(--orange)}#pad .del{background:none;color:#fff;font:600 16px/1 Figtree,Arial,sans-serif}#pad .del:active{background:none}
+#pad button:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.note{max-width:290px;text-align:center;font-size:13px;line-height:1.35}
+@media(max-height:660px){#pad{grid-template-columns:repeat(3,62px);gap:9px 18px}#pad button{height:62px;font-size:21px}}
+@media(max-height:470px){body{grid-template-columns:auto auto;gap:10px 64px;align-items:center}#pad{grid-column:2;grid-row:1/span 2;grid-template-columns:repeat(3,58px)}#pad button{height:58px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<div id="words"><h1>One Shot</h1><p>Enter the passcode</p><div id="slots" role="img" aria-label="0 of 4 numbers entered"><span></span><span></span><span></span><span></span></div><p id="said" role="status"></p></div>
+<div id="pad" role="group" aria-label="Passcode keys"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><span></span><button>0</button><button class="del">Delete</button></div>
+<p class="note">Every try is logged: time, IP address, approximate location and device.</p>
+<script type="module">
+const PAGE='oneshot',WRONG='Wrong passcode. Try again.',$=i=>document.getElementById(i),bytes=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+/** The sealed game: 12 bytes to start AES-GCM, then the page, packed with gzip. */
+async function open_(file,key){const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:file.slice(0,12)},key,file.slice(12)),html=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();removeEventListener('keydown',typing);document.open();document.write(html);document.close()}
+// Asks the server whether the passcode is right. The server logs the try and answers with the key and a short lived address of the sealed game.
+async function unseal(code,say){
+  const n=navigator,s=screen,more=await n.userAgentData?.getHighEntropyValues?.(['model','platformVersion']).catch(()=>null);
+  const visitor={screen:s.width+' x '+s.height,pixel_ratio:devicePixelRatio,language:n.language,languages:(n.languages||[]).join(', '),time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone,came_from:document.referrer,platform:n.platform,touch_points:n.maxTouchPoints,cores:n.hardwareConcurrency,model:more?.model,system:more&&more.platform+' '+more.platformVersion};
+  const r=await fetch('https://xkrrtagzomgszfafyckf.supabase.co/functions/v1/gate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({page:PAGE,code,visitor})}),a=await r.json();
+  if(a.result==='blocked')return'Too many wrong tries. Wait 15 minutes.';if(a.result==='wrong')return WRONG;if(a.result!=='correct')throw Error('gate');
+  say('Opening');const f=await fetch(a.url);if(!f.ok)throw Error('store');const all=Number(f.headers.get('content-length')),parts=[];let got=0;
+  for(const from=f.body.getReader();;){const{done,value}=await from.read();if(done)break;parts.push(value);got+=value.length;if(all)say('Opening, '+Math.min(100,Math.round(got/all*100))+'%')}
+  return open_(await new Blob(parts).arrayBuffer(),await crypto.subtle.importKey('raw',bytes(a.key),'AES-GCM',false,['decrypt']))}
+
+let typed='',busy=false;
+const mark=()=>{[...$('slots').children].forEach((s,i)=>s.classList.toggle('on',i<typed.length));$('slots').setAttribute('aria-label',typed.length+' of 4 numbers entered')};
+async function press(k){
+  if(busy)return;typed=k==='Delete'?typed.slice(0,-1):typed+k;$('said').textContent='';$('slots').className='';mark();if(typed.length<4)return;
+  busy=true;$('said').textContent='Checking';let no;try{no=await unseal(typed,t=>$('said').textContent=t);if(!no)return}catch{no='The game did not open. Check the connection and try again.'}
+  typed='';busy=false;mark();$('slots').className='no';$('said').textContent=no}
+function typing(e){if(e.ctrlKey||e.metaKey||e.altKey)return;if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('Delete')}
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)press(b.textContent)});$('pad').addEventListener('touchstart',()=>{},{passive:true});addEventListener('keydown',typing);
+</script></body></html>
