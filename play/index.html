@@ -26,7 +26,7 @@ h1{margin:0;font:700 clamp(28px,9vw,40px)/1 Arial,sans-serif;letter-spacing:-.04
 </style></head><body>
 <div id="words"><h1>Mini Games</h1><p>Enter the passcode</p><div id="slots" role="img" aria-label="0 of 4 numbers entered"><span></span><span></span><span></span><span></span></div><p id="said" role="status"></p></div>
 <div id="pad" role="group" aria-label="Passcode keys"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><span></span><button>0</button><button class="del">Delete</button></div>
-<p class="note">Every try is logged: time, IP address, approximate location and device.</p>
+<p class="note">Every try is logged: time, IP address, approximate location and device. How smoothly the games run is logged too.</p>
 <script type="module">
 const PAGE='play',WRONG='Wrong passcode. Try again.',$=i=>document.getElementById(i),bytes=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 const unzip=b=>new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
